@@ -90,7 +90,7 @@ async function lancerSimulation() {
     }
 
     const elementMaximum = document.getElementById("maximum");
-    elementMaximum.textContent = pic.maximum.toFixed(2);
+    elementMaximum.textContent = pic.maximum.toFixed(0);
     const jourPic = document.getElementById("jour-pic");
     jourPic.textContent = pic.jourPic;
     const premierJour = document.getElementById("premier-jour");
