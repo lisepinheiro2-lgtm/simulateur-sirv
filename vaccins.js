@@ -32,7 +32,7 @@ async function recupererVaccins(maladie) {
   const resultats = [];
 
   do {
-    let url = `https://clinicaltrials.gov/api/v2/studies?query.cond=${encodeURIComponent(maladie)}&query.intr=vaccine&query.term=efficacy&filter.advanced=AREA%5BHasResults%5Dtrue%20AND%20AREA%5BPhase%5DPHASE3&pageSize=10&format=json`;
+    let url = `https://clinicaltrials.gov/api/v2/studies?query.cond=${encodeURIComponent(maladie)}&query.intr=vaccine&filter.advanced=AREA%5BHasResults%5Dtrue&pageSize=100&format=json`;
 
     if (pageToken) {
       url += `&pageToken=${encodeURIComponent(pageToken)}`;
@@ -47,35 +47,36 @@ async function recupererVaccins(maladie) {
     const data = await response.json();
     console.log(maladie, ":", data.studies?.length, "études sur cette page");
 
-    for (const vaccin of data.studies) {
+    for (const vaccin of data.studies ?? []) {
       const mesures =
         vaccin.resultsSection?.outcomeMeasuresModule?.outcomeMeasures ?? [];
       const interventions =
         vaccin.protocolSection?.armsInterventionsModule?.interventions ?? [];
 
-      const vaccinsCandidats = interventions.filter(
-        (intervention) =>
-          intervention.type === "BIOLOGICAL" &&
-          (intervention.name.toLowerCase().includes("vaccine") ||
-            (intervention.description ?? "")
-              .toLowerCase()
-              .includes("vaccine")) &&
-          !intervention.name.toLowerCase().includes("comparator") &&
-          !intervention.name.toLowerCase().includes("placebo"),
-      );
+      const vaccinsCandidats = interventions.filter((intervention) => {
+        const nom = (intervention.name ?? "").toLowerCase();
+        const description = (intervention.description ?? "").toLowerCase();
+
+        return (
+          nom.trim() !== "" &&
+          !nom.includes("placebo") &&
+          !nom.includes("comparator") &&
+          (intervention.type === "BIOLOGICAL" ||
+            nom.includes("vaccine") ||
+            description.includes("vaccine"))
+        );
+      });
 
       for (const mesure of mesures) {
-        const title = mesure.title ?? "";
-        if (
-          title.toLowerCase().includes("efficacy") &&
-          Array.isArray(mesure.analyses)
-        ) {
+        if (Array.isArray(mesure.analyses)) {
           for (const analyse of mesure.analyses) {
             const type = analyse.paramType ?? "";
+
             if (
-              (type.toLowerCase().includes("vaccine efficacy") ||
-                type.toLowerCase().includes("absolute efficacy")) &&
-              vaccinsCandidats.length === 1
+              (type.toLowerCase().includes("efficacy") ||
+                type.toLowerCase().includes("effectiveness") ||
+                type.toLowerCase().includes("relative risk reduction")) &&
+              vaccinsCandidats.length >= 1
             ) {
               const resultat = {
                 idEtude: vaccin.protocolSection.identificationModule.nctId,
@@ -85,7 +86,7 @@ async function recupererVaccins(maladie) {
                 intervalleMax: Number(analyse.ciUpperLimit),
                 nomVaccin: vaccinsCandidats[0].name,
                 typeVaccin: vaccinsCandidats[0].type,
-                maladies: vaccin.protocolSection.conditionsModule.conditions,
+                maladies: [maladie],
                 description: mesure.description,
                 typeMesure: mesure.type,
                 typeAnalyse: analyse.paramType,
@@ -126,9 +127,19 @@ async function genererJson() {
     "Human Papillomavirus",
     "Hepatitis B",
     "Hepatitis A",
-    "Varicella",
     "Measles",
     "Dengue",
+    "Mumps",
+    "Rubella",
+    "Yellow Fever",
+    "Poliomyelitis",
+    "Japanese Encephalitis",
+    "Chikungunya",
+    "Ebola",
+    "Mpox",
+    "Rabies",
+    "Tick-borne Encephalitis",
+    "Herpes Zoster",
   ];
 
   const tousResultats = [];
@@ -140,16 +151,14 @@ async function genererJson() {
       tousResultats.push(...resultats);
     } catch (error) {
       console.error(maladie, ":", error.message);
+      return;
     }
   }
 
-  console.table(
-    tousResultats.map((r) => ({
-      vaccin: r.nomVaccin,
-      efficacite: r.efficacite,
-      cible: r.cibleEfficacite,
-    })),
-  );
+  if (tousResultats.length === 0) {
+    console.error("Aucun résultat récupéré. JSON conservé.");
+    return;
+  }
 
   const vaccinsJson = JSON.stringify(tousResultats, null, 2);
   fs.writeFileSync("vaccins.json", vaccinsJson, "utf8");

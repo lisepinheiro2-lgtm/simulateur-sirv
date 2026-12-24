@@ -2,9 +2,29 @@ const formulaire = document.getElementById("parametres");
 const etat = document.getElementById("etat");
 const champPopulation = document.getElementById("population");
 const button = document.getElementById("lancer");
+const selectVirus = document.getElementById("virus");
+const selectVaccin = document.getElementById("vaccin");
+const sourceVaccin = document.getElementById("source-vaccin");
+const selectionManuelle = document.getElementById("selection-manuelle");
+const nomVirus = document.getElementById("nom-virus");
+const vaccinDisponible = document.getElementById("vaccin-disponible");
+const champVaccineesInitiaux = document.getElementById("vaccines-initiaux");
+const champNu = document.getElementById("nu");
+const champEfficacite = document.getElementById("efficacite-vaccin");
+const dialogAvertissements = document.getElementById("dialog-avertissements");
+const messagesAvertissements = document.getElementById(
+  "messages-avertissements",
+);
+const boutonAnnuler = document.getElementById("annuler-simulation");
+const boutonConfirmer = document.getElementById("confirmer-simulation");
 
-function lancerSimulation() {
+async function lancerSimulation() {
   if (!formulaire.reportValidity()) {
+    return;
+  }
+
+  if (selectVirus.value === "" && nomVirus.value.trim() === "") {
+    etat.textContent = "Veuillez renseigner le nom du virus.";
     return;
   }
 
@@ -12,12 +32,11 @@ function lancerSimulation() {
   const infectesInitiaux = Number(
     document.getElementById("infectes-initiaux").value,
   );
-  const vaccinees =
-    Number(document.getElementById("vaccines-initiaux").value) / 100;
-  const tauxEfficacite =
-    Number(document.getElementById("efficacite-vaccin").value) / 100;
+  const vaccinees = Number(champVaccineesInitiaux.value) / 100;
+  const tauxEfficacite = Number(champEfficacite.value) / 100;
   const beta = Number(document.getElementById("beta").value);
   const gamma = Number(document.getElementById("gamma").value);
+  const nu = Number(champNu.value);
   const duree = Number(document.getElementById("duree").value);
   const capaciteHospitaliere = Number(
     document.getElementById("capacite").value,
@@ -25,7 +44,11 @@ function lancerSimulation() {
   const tauxHospitalisation =
     Number(document.getElementById("taux-hospitalisation").value) / 100;
 
-  if (beta === null || gamma === null) {
+  if (
+    !Number.isFinite(beta) ||
+    !Number.isFinite(gamma) ||
+    !Number.isFinite(nu)
+  ) {
     etat.textContent = "Complétez la lecture des taux.";
     return;
   }
@@ -35,12 +58,17 @@ function lancerSimulation() {
     return;
   }
 
+  if (!(await avertissements(tauxEfficacite, vaccinees, nu))) {
+    return;
+  }
+
   try {
     const historique = simuler(
       population,
       infectesInitiaux,
       beta,
       gamma,
+      nu,
       duree,
       tauxHospitalisation,
       vaccinees,
@@ -80,18 +108,48 @@ function lancerSimulation() {
 
     tracerGraphique(historique, population);
   } catch (erreur) {
-    document.getElementById("etat").textContent = erreur.message;
+    etat.textContent = erreur.message;
   }
 }
 
 button.addEventListener("click", lancerSimulation);
 
-async function chargerVaccins() {
-  const selectVirus = document.getElementById("virus");
-  const selectVaccin = document.getElementById("vaccin");
-  const champEfficacite = document.getElementById("efficacite-vaccin");
-  const sourceVaccin = document.getElementById("source-vaccin");
+function actualiserModeVirus() {
+  if (selectVirus.value === "") {
+    selectionManuelle.hidden = false;
+    vaccinDisponible.disabled = false;
+    selectVaccin.disabled = true;
+    nomVirus.required = true;
+    champEfficacite.readOnly = false;
+  } else {
+    selectionManuelle.hidden = true;
+    vaccinDisponible.disabled = true;
+    nomVirus.required = false;
+  }
+}
 
+function actualiserDisponibiliteVaccin() {
+  const choix = vaccinDisponible.value;
+  const choixVaccins = selectVaccin.value;
+
+  if (
+    (selectVirus.value === "" && choix === "non") ||
+    (selectVirus.value !== "" && choixVaccins === "")
+  ) {
+    champEfficacite.disabled = true;
+    champVaccineesInitiaux.disabled = true;
+    champNu.disabled = true;
+    champNu.value = 0;
+    champEfficacite.value = 0;
+    champVaccineesInitiaux.value = 0;
+  } else {
+    champEfficacite.disabled = false;
+    champVaccineesInitiaux.disabled = false;
+    champNu.disabled = false;
+  }
+}
+
+async function chargerVaccins() {
   try {
     const response = await fetch("./vaccins.json");
 
@@ -110,14 +168,16 @@ async function chargerVaccins() {
     }
 
     selectVirus.addEventListener("change", () => {
-      selectVaccin.innerHTML =
-        '<option value="">Sélectionner un vaccin</option>';
+      selectVaccin.innerHTML = '<option value="">Aucun vaccin</option>';
       sourceVaccin.textContent = "";
       champEfficacite.value = "";
       champEfficacite.readOnly = false;
       selectVaccin.disabled = true;
 
       const maladieSelectionnee = selectVirus.value;
+
+      actualiserModeVirus();
+      actualiserDisponibiliteVaccin();
 
       if (maladieSelectionnee === "") {
         return;
@@ -138,8 +198,10 @@ async function chargerVaccins() {
     });
 
     selectVaccin.addEventListener("change", () => {
+      actualiserDisponibiliteVaccin();
+
       if (selectVaccin.value === "") {
-        champEfficacite.value = "";
+        champEfficacite.value = 0;
         sourceVaccin.textContent = "";
         champEfficacite.readOnly = false;
         return;
@@ -159,4 +221,67 @@ async function chargerVaccins() {
   }
 }
 
+async function avertissements(tauxEfficacite, vaccinees, nu) {
+  if (selectVirus.value === "" && vaccinDisponible.value === "oui") {
+    const avertissements = [];
+
+    if (tauxEfficacite === 0) {
+      avertissements.push(
+        "L'efficacité vaccinale est de 0 %. Le vaccin ne réduira pas le risque d'infection.",
+      );
+    }
+
+    if (vaccinees === 0) {
+      avertissements.push(
+        "Aucune personne n'est vaccinée au début de la simulation.",
+      );
+    }
+
+    if (nu === 0) {
+      avertissements.push(
+        "Aucune nouvelle vaccination ne sera effectuée pendant la simulation.",
+      );
+    }
+
+    if (avertissements.length > 0) {
+      const confirmation = await demanderConfirmation(avertissements);
+
+      if (!confirmation) {
+        etat.textContent = "Simulation annulée.";
+        return false;
+      }
+    }
+  }
+
+  return true;
+}
+
+function demanderConfirmation(messages) {
+  return new Promise((resolve) => {
+    messagesAvertissements.textContent = messages.join("\n\n");
+    dialogAvertissements.returnValue = "annuler";
+
+    boutonConfirmer.onclick = () => {
+      dialogAvertissements.close("confirmer");
+    };
+
+    boutonAnnuler.onclick = () => {
+      dialogAvertissements.close("annuler");
+    };
+
+    dialogAvertissements.addEventListener(
+      "close",
+      () => {
+        resolve(dialogAvertissements.returnValue === "confirmer");
+      },
+      { once: true },
+    );
+
+    dialogAvertissements.showModal();
+  });
+}
+
+vaccinDisponible.addEventListener("change", actualiserDisponibiliteVaccin);
+actualiserModeVirus();
+actualiserDisponibiliteVaccin();
 chargerVaccins();

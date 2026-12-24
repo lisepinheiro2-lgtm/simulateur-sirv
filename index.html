@@ -4,7 +4,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Simulation SIR : Simplon Tech</title>
+    <title>Simulation SIRV : Simplon Tech</title>
     <link rel="stylesheet" href="style.css">
     <script src="simulation.js" defer></script>
     <script src="visualisation.js" defer></script>
@@ -15,8 +15,8 @@
     <main>
         <header>
             <p>Simplon Tech · Mission fictive pour l’ECDC</p>
-            <h1>Simulation SIR</h1>
-            <p>Suivre les populations susceptibles, infectées et retirées, et estimer le besoin en lits.</p>
+            <h1>Simulation SIRV</h1>
+            <p>Suivre les populations susceptibles, infectées, retirées et vaccinées, et estimer le besoin en lits.</p>
         </header>
 
         <nav class="parcours" aria-label="Exercices et documentation">
@@ -44,7 +44,7 @@
                             <input id="infectes-initiaux" type="number" value="10" min="0" max="1000000000" step="1"
                                 required>
                         </label>
-                        <label for="vaccines-initiaux"> Personnes vaccinées %
+                        <label for="vaccines-initiaux"> Vaccinées au jour 0 (%)
                             <input id="vaccines-initiaux" type="number" value="40" min="0" max="100" step="1" required>
                         </label>
                         <label for="virus">Virus
@@ -52,10 +52,25 @@
                                 <option value="">Sélection manuelle</option>
                             </select>
                         </label>
+                        <div id="selection-manuelle">
+                            <label for="nom-virus">
+                                Nom du virus
+                                <input id="nom-virus" type="text" placeholder="Ex. : Ebola">
+                            </label>
+
+                            <label for="vaccin-disponible">
+                                Vaccin disponible
+                                <select id="vaccin-disponible">
+                                    <option value="oui">Oui</option>
+                                    <option value="non">Non</option>
+                                </select>
+                            </label>
+                        </div>
+
 
                         <label for="vaccin">Vaccin
                             <select id="vaccin" disabled>
-                                <option value="">Sélectionner un vaccin</option>
+                                <option value="">Aucun vaccin</option>
                             </select>
                         </label>
 
@@ -65,10 +80,13 @@
                                 required>
                         </label>
                         <label for="beta">Taux de transmission β
-                            <input id="beta" type="number" value="0.3" min="0" max="1" step="any" required>
+                            <input id="beta" type="number" value="0.3" min="0" max="1" step="0.01" required>
                         </label>
                         <label for="gamma">Taux de retrait γ
-                            <input id="gamma" type="number" value="0.1" min="0" max="1" step="any" required>
+                            <input id="gamma" type="number" value="0.1" min="0" max="1" step="0.01" required>
+                        </label>
+                        <label for="nu">Taux de vaccination &nu;
+                            <input id="nu" type="number" value="0" min="0" max="1" step="0.001" required>
                         </label>
                         <label for="duree">Durée (jours)
                             <input id="duree" type="number" value="90" min="1" max="3650" step="1" required>
@@ -118,7 +136,7 @@
                 </dl>
                 <h3>Évolution des populations</h3>
                 <canvas id="graphique" width="720" height="300" role="img"
-                    aria-label="Courbes des populations susceptibles, infectées et retirées, par jour">
+                    aria-label="Courbes des populations susceptibles, infectées, retirées et vaccinées, par jour">
                     Le graphique nécessite un navigateur compatible avec Canvas.
                 </canvas>
                 <ul class="legende">
@@ -132,6 +150,44 @@
         <p class="note"> Simulation pédagogique. Paramètres et hypothèses simplifiés. Les estimations vaccinales
             proviennent de ClinicalTrials.gov et ne constituent pas des prédictions médicales.</p>
     </main>
+    <dialog id="dialog-avertissements" aria-labelledby="titre-avertissements">
+        <div class="dialog-titre">
+            <svg class="icone-avertissement" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M10.3 3.9 2.2 18a2 2 0 0 0 1.7 3h16.2a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" />
+                <path d="M12 9v4" />
+                <path d="M12 17h.01" />
+            </svg>
+            <h2 id="titre-avertissements">Vérification des paramètres</h2>
+        </div>
+
+        <div id="messages-avertissements"></div>
+
+        <p>Souhaitez-vous tout de même lancer la simulation ?</p>
+
+        <div class="dialog-actions">
+            <button id="annuler-simulation" type="button">Annuler</button>
+            <button id="confirmer-simulation" type="button">
+                Lancer la simulation
+            </button>
+        </div>
+    </dialog>
+
+    <dialog id="dialog-avertissements" aria-labelledby="titre-avertissements">
+        <div class="dialog-titre">
+            <span class="icone-avertissement" aria-hidden="true">&#x26A0;&#xFE0E;</span>
+            <h2 id="titre-avertissements">Vérification des paramètres</h2>
+        </div>
+        <div id="messages-avertissements"></div>
+        <p>Souhaitez-vous tout de même lancer la simulation ?</p>
+        <div class="dialog-actions">
+            <button id="annuler-simulation" type="button">Annuler</button>
+            <button id="confirmer-simulation" type="button">
+                Lancer la simulation
+            </button>
+        </div>
+    </dialog>
+
 </body>
 
 </html>

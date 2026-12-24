@@ -255,3 +255,82 @@ canvas {
     width: 100%;
     min-width: 0;
 }
+
+input:disabled,
+select:disabled {
+    background-color: #e5e7eb;
+    border-color: #c4c9ce;
+    color: #666;
+    opacity: 1;
+    cursor: not-allowed;
+}
+
+label:has(input:disabled),
+label:has(select:disabled) {
+    color: #777;
+}
+
+input[readonly]:not(:disabled) {
+    cursor: default;
+    opacity: 0.75;
+}
+
+#dialog-avertissements {
+    width: min(480px, 90%);
+    padding: 1.5rem;
+    background: #fff;
+    color: #193438;
+    border: 1px solid #d5e0df;
+    border-radius: .75rem;
+    box-shadow: 0 8px 30px #0003;
+}
+
+#dialog-avertissements::backdrop {
+    background: rgba(25, 52, 56, 0.45);
+}
+
+.dialog-titre {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    margin-bottom: 1rem;
+}
+
+.dialog-titre h2 {
+    margin: 0;
+}
+
+#messages-avertissements {
+    background: #eaf3f1;
+    padding: 1rem;
+    border-radius: .4rem;
+    margin-bottom: 1rem;
+    white-space: pre-line;
+}
+
+.dialog-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: .6rem;
+    margin-top: 1rem;
+}
+
+#annuler-simulation {
+    background: transparent;
+    color: #193438;
+    border: 1px solid #819a9a;
+}
+
+#annuler-simulation:hover {
+    background: #eaf3f1;
+}
+
+.icone-avertissement {
+    color: #EAB308;
+    width: 2rem;
+    height: 2rem;
+    flex-shrink: 0;
+    font-size: 2rem;
+    line-height: 1;
+}

@@ -7,6 +7,7 @@ function preparerGraphique(canvas, duree, maximum, unite) {
 
   const hauteur = canvas.height - 64;
   const largeur = canvas.width - 80;
+
   for (let graduation = 0; graduation <= 4; graduation++) {
     const y = 24 + hauteur - (graduation * hauteur) / 4;
     contexte.strokeStyle = "#c9dbd8";
@@ -67,9 +68,18 @@ function tracerCourbe(
 }
 
 function tracerGraphique(historique, population) {
+  if (
+    historique.length === 0 ||
+    !Number.isFinite(population) ||
+    population <= 0
+  ) {
+    return;
+  }
+
   const canvas = document.getElementById("graphique");
   const duree = historique[historique.length - 1].jour;
   const contexte = preparerGraphique(canvas, duree, population, "Personnes");
+
   tracerCourbe(contexte, historique, "S", "#155eb0", duree, population);
   tracerCourbe(contexte, historique, "I", "#a43828", duree, population);
   tracerCourbe(contexte, historique, "R", "#126a43", duree, population);

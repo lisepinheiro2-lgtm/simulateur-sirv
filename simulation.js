@@ -1,26 +1,13 @@
-// EXEMPLE : une fonction peut retourner un objet.
-// function mesurerRectangle(largeur, hauteur) {
-//     let aire = largeur * hauteur;
-//     let perimetre = (largeur + hauteur) * 2;
-//     return { aire: aire, perimetre: perimetre };
-// }
-// const mesure = mesurerRectangle(3, 4);
-// console.log(mesure.aire); // 12
-// console.log(mesure.perimetre); // 14
-
-// function déclare un calcul réutilisable. Les paramètres reçoivent les valeurs
-// passées à l'appel. S, I, R et historique sont des variables locales à simuler.
-// Une variable déclarée dans un bloc { } avec let ou const reste dans ce bloc.
-// return remet le résultat à l'appelant, qui peut le stocker dans sa propre variable.
 function simuler(
   population,
   infectesInitiaux,
   beta,
   gamma,
+  nu,
   duree,
   tauxHospitalisation,
   tauxVaccination = 0.4,
-  efficaciteVaccin = 0.8,
+  epsilon = 0.8,
 ) {
   let V = population * tauxVaccination;
   let S = population - infectesInitiaux - V;
@@ -47,17 +34,22 @@ function simuler(
   historique.push(resultat);
 
   for (let jour = 1; jour <= duree; jour++) {
-    // Les deux flux utilisent les effectifs du début de la journée.
+    const nouveauxVaccinés = S * nu;
+    S = S - nouveauxVaccinés;
+    V = V + nouveauxVaccinés;
+
     const nouvellesInfections = beta * I * (S / population);
     const nouvellesInfectionsVaccines =
-      beta * I * (V / population) * (1 - efficaciteVaccin);
+      beta * I * (V / population) * (1 - epsilon);
     const nouveauxRetraits = I * gamma;
+
     S = S - nouvellesInfections;
     I =
       I +
       (nouvellesInfections + nouvellesInfectionsVaccines - nouveauxRetraits);
     R = R + nouveauxRetraits;
     V = V - nouvellesInfectionsVaccines;
+
     const lits = Math.ceil(I * tauxHospitalisation);
 
     const resultat = {
@@ -80,7 +72,7 @@ function trouverPic(historique) {
   }
   let maximum = historique[0].I;
   let jourPic = historique[0].jour;
-  for (let index = 0; index < historique.length; index++) {
+  for (let index = 1; index < historique.length; index++) {
     const resultat = historique[index];
 
     if (resultat.I > maximum) {
@@ -95,6 +87,11 @@ function analyserSaturation(historique, capaciteHospitaliere) {
   let premierJour = null;
   let joursSaturation = 0;
   let besoinMax = 0;
+
+  if (historique.length === 0) {
+    return null;
+  }
+
   for (let index = 0; index < historique.length; index++) {
     const resultat = historique[index];
     if (resultat.lits > besoinMax) {
